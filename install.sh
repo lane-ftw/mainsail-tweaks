@@ -421,7 +421,7 @@ standard_uninstall() {
 #  Dispatch
 # =====================================================================
 if [ "$MODE" = "cosmos" ]; then
-    [ "$ACTION" = "install" ] && cosmos_install || cosmos_uninstall
+    if [ "$ACTION" = "install" ]; then cosmos_install; else cosmos_uninstall; fi
 else
-    [ "$ACTION" = "install" ] && standard_install || standard_uninstall
+    if [ "$ACTION" = "install" ]; then standard_install; else standard_uninstall; fi
 fi
