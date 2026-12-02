@@ -111,7 +111,7 @@ A block that is off also stops fetching its data when that data isn't needed by 
 
 | Group | Blocks | Notes |
 |---|---|---|
-| Sidebar | `nav:/`, `nav:/cam`, `nav:/console`, `nav:/heightmap`, `nav:/files`, `nav:/viewer`, `nav:/history`, `nav:/config`, `light` | One `nav:` line per sidebar page. Navigation icons hide under 600px. |
+| Sidebar | `nav:/`, `nav:/cam`, `nav:/console`, `nav:/heightmap`, `nav:/files`, `nav:/viewer`, `nav:/history`,`nav:/timelapse` `nav:/config`, `light` | One `nav:` line per sidebar page. Navigation icons hide under 600px. |
 | Print | `printRing`, `printPct`, `layer`, `eta`, `left`, `total`, `printGauge` | Only shown while printing or paused, and over 1264px wide. |
 | Host | `load`, `mem`, `temp`, `net`, `disk`, `cpuGauge`, `memGauge`, `diskFreeGauge`, `diskUsedGauge` | Hide under 960px wide. |
 | Clock | `clock`, `uptime` | Hide under 600px wide. `clock` displays time with uptime underneath; `uptime` displays uptime as its own block. |
@@ -207,21 +207,25 @@ Settings at the top of either file must match your `printer.cfg`:
 
 ### Resolution / FPS (`webcam-config.sh`)
 
-COSMOS only script that rewrites ustreamer's `-r` / `-f` arguments in `/etc/init.d/ustreamer` and persists the setting across OS updates via `<config>/webcam-tweaks/reapply.cfg`. Run as **root**:
+As of COSMOS 26.11.0, resolution and FPS can be set in the `[camera]` section of `cosmos.conf` (resolutions `640x360`, `864x480`, `1280x720`; FPS `1`-`20`). `webcam-config.sh` is for FPS above that, since `cosmos.conf` only accepts up to 20 and the camera on a CC2 runs 30FPS fine.
 
-```sh
+COSMOS only script that pins ustreamer's FPS (and optionally resolution) in `/etc/init.d/ustreamer` and persists the setting across OS updates via `<config>/webcam-tweaks/reapply.cfg`. Works on 26.11+ and older firmware. Run as **root**:
+
+```
+sh webcam-config.sh 30              # set FPS (resolution stays as set in cosmos.conf)
 sh webcam-config.sh 1280x720 30     # set resolution and FPS
-sh webcam-config.sh                 # use the SETTINGS defaults (1280x720 @ 30)
-sh webcam-config.sh --uninstall       # revert to original init script & remove cfg hook
+sh webcam-config.sh                 # use the SETTINGS defaults (30 FPS)
+sh webcam-config.sh --uninstall     # revert to original init script & remove cfg hook
 ```
 
-- **Native CC2 MJPG modes:** `1280x720`, `800x600`, `640x480`, `640x360` (COSMOS default: `864x480`).
+- **Resolution:** leave it empty to keep what `cosmos.conf` sets (on older firmware, the stock value). Native CC2 MJPG modes: `1280x720`, `800x600`, `640x480`, `640x360` (COSMOS default: `864x480`).
 - **Supported FPS:** `5`, `7`, `10`, `15`, `20`, `25`, `30` (COSMOS default: `10`).
 - Backs up the original to `/etc/init.d/ustreamer.bak` on first run, then restarts ustreamer.
-- Keeps a persistent copy in `/etc/klipper/config/webcam-tweaks/` and adds `[include webcam-tweaks/reapply.cfg]` to `printer.cfg` so Klipper automatically reapplies your resolution/FPS after an OS update.
+- Keeps a persistent copy in `/etc/klipper/config/webcam-tweaks/` and adds `[include webcam-tweaks/reapply.cfg]` to `printer.cfg` so Klipper automatically reapplies your FPS after an OS update.
 - `--uninstall` copies the backup back, restarts ustreamer, and removes the `printer.cfg` hook.
 
 COSMOS streams direct MJPEG rather than adaptive snapshots, so it doesn't expose a **Target FPS** field in Mainsail (Settings → Webcams)—the browser plays the stream at whatever FPS `ustreamer` outputs.
+
 ## License
 
 GPLv3
