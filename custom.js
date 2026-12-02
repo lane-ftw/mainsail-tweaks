@@ -45,6 +45,7 @@
     "nav:/files",     // GCode Files
     "nav:/viewer",    // GCode Viewer
     "nav:/history",   // History
+	"nav:/timelapse",
     "nav:/config",    // Machine
     "light",
   ];
