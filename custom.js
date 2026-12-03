@@ -24,6 +24,7 @@
   //     eta         ETA 02:27 AM                        } screens over 1264px wide
   //     left        Left 0:13:19                        }
   //     total       Total 1:23:45                       }
+  //     weight      Weight 31.0 g (slicer's total filament weight for the file)
   //     printGauge  progress gauge (same style as CPU/MEM)
   //     load        host load average                  }
   //     mem         memory used                        } 
@@ -45,7 +46,7 @@
     "nav:/files",     // GCode Files
     "nav:/viewer",    // GCode Viewer
     "nav:/history",   // History
-	"nav:/timelapse",
+    "nav:/timelapse", // Time Lapse
     "nav:/config",    // Machine
     "light",
   ];
@@ -56,6 +57,7 @@
     "eta",
     "left",
     "total",
+    "weight",
     "load",
     "mem",
     "temp",
@@ -85,7 +87,7 @@
     clock: { hideBelow: 600 },
   };
     // ---- Font sizes (px) ----
-  const TEXT_FONT_SIZE = 12;           // text blocks: layer, eta, left, total, load, mem, temp, net, disk, uptime, print %
+  const TEXT_FONT_SIZE = 12;           // text blocks: layer, eta, left, total, weight, load, mem, temp, net, disk, uptime, print %
   const ESTOP_FONT_SIZE = 0;           // Emergency Stop label (0 = automatic: Mainsail's 14px beside, 9px below)
   const UPLOAD_FONT_SIZE = 0;          // Upload & Print label (0 = automatic, same as above)
   const GAUGE_LABEL_FONT_SIZE = 9;     // small name/value under each gauge (CPU, MEM, FREE...)
@@ -215,7 +217,7 @@
   const STACK_UPTIME = SHOW_UPTIME && enabled("clock") && !enabled("uptime"); // uptime line under the clock
   const NEEDS_PROC = anyEnabled("mem", "temp", "net", "cpuGauge", "memGauge", "uptime") || STACK_UPTIME;
   const NEEDS_LOAD = anyEnabled("load");
-  const NEEDS_PRINT = anyEnabled("printRing", "printPct", "printGauge", "layer", "eta", "left", "total");
+  const NEEDS_PRINT = anyEnabled("printRing", "printPct", "printGauge", "layer", "eta", "left", "total", "weight");
   const NEEDS_LIGHT = anyEnabled("light") || WEBCAM_LIGHT_BUTTON;
   const NEEDS_DISK = anyEnabled("disk", "diskFreeGauge", "diskUsedGauge");
 
@@ -329,6 +331,10 @@
       eta: remaining !== null ? formatEta(Date.now() + remaining * 1000) : "",
       left: remaining !== null ? formatHMS(remaining) : "",
       total: isNum(ps.total_duration) ? formatHMS(ps.total_duration) : "",
+      // Slicer's total filament weight for the file (same value as the G-Codes tab)
+      weight: isNum(meta.filament_weight_total) && meta.filament_weight_total > 0
+        ? `${meta.filament_weight_total.toFixed(1)} g`
+        : "",
     };
   }
 
@@ -609,6 +615,7 @@
     eta: textBlock("print", "Estimated finish time", () => (printInfo?.eta ? `ETA ${printInfo.eta}` : "")),
     left: textBlock("print", "Estimated time remaining", () => (printInfo?.left ? `Left ${printInfo.left}` : "")),
     total: textBlock("print", "Total time elapsed", () => (printInfo?.total ? `Total ${printInfo.total}` : "")),
+    weight: textBlock("print", "Total filament weight (from slicer)", () => (printInfo?.weight ? `${printInfo.weight}` : "")),
     printGauge: gaugeBlock(
       "print", "PRINT", "Print progress",
       () => (printInfo?.percent === null || printInfo?.percent === undefined ? null : Math.floor(printInfo.percent)),
@@ -734,7 +741,7 @@
     .cb-text:empty { display: none; }
 
 
-	/* clock: time with uptime stacked under it */
+    /* clock: time with uptime stacked under it */
     .custom-clock { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .custom-clock .clock-time { font-size: ${CLOCK_TIME_FONT_SIZE}px; font-weight: 500; }
     .custom-clock .clock-uptime { font-size: ${CLOCK_UPTIME_FONT_SIZE}px; opacity: 0.6; }
@@ -767,15 +774,15 @@
       color: ${TEXT_COLOR} !important;
     }
     ` : ""}
-	/* bold text */
-	${BOLD_TEXT ? `
-	.cb-text,
-	.cb-ring-pct,
-	.custom-clock,
-	.custom-clock *,
-	.custom-gauge,
-	.custom-gauge *,
-	.cb-ring {
+    /* bold text */
+    ${BOLD_TEXT ? `
+    .cb-text,
+    .cb-ring-pct,
+    .custom-clock,
+    .custom-clock *,
+    .custom-gauge,
+    .custom-gauge *,
+    .cb-ring {
   font-weight: ${BOLD_WEIGHT} !important;
 }
 ` : ""}
@@ -819,7 +826,7 @@
           );
           return;
         }
-                if (def.group && !GROUPS[def.group]) {
+        if (def.group && !GROUPS[def.group]) {
           console.warn(`Block "${name}" is in group "${def.group}", which is not defined in GROUPS.`);
         }
         const el = def.create();
