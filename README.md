@@ -6,7 +6,7 @@ Adds a bunch of stuff to Mainsail's UI. Turn each feature on or off and reorder 
 Built for **OpenCentauri COSMOS**; should work on standard Mainsail (nginx), untested. Installer handles both.
 
 - **Left:** individually configurable icon shortcuts for sidebar pages and a case light toggle.
-- **Right:** print progress (ring, percentage, and gauge), layer, ETA, time left, total time, host load, memory, temperature, network, disk space, CPU/MEM gauges, free/used storage gauges, clock, and uptime.
+- **Right:** print progress (ring, percentage, and gauge), layer, ETA, time left, total time, filament weight, host load, memory, temperature, network, disk space, CPU/MEM gauges, free/used storage gauges, clock, and uptime.
 - **Buttons:** customizable Upload & Print and Emergency Stop buttons, including icon size, label, font size, and layout.
 
 A case light button is also added to each webcam panel, and the sidebar is closed once per page load.
@@ -112,7 +112,7 @@ A block that is off also stops fetching its data when that data isn't needed by 
 | Group | Blocks | Notes |
 |---|---|---|
 | Sidebar | `nav:/`, `nav:/cam`, `nav:/console`, `nav:/heightmap`, `nav:/files`, `nav:/viewer`, `nav:/history`,`nav:/timelapse` `nav:/config`, `light` | One `nav:` line per sidebar page. Navigation icons hide under 600px. |
-| Print | `printRing`, `printPct`, `layer`, `eta`, `left`, `total`, `printGauge` | Only shown while printing or paused, and over 1264px wide. |
+| Print | `printRing`, `printPct`, `layer`, `eta`, `left`, `total`, `weight`, `printGauge` | Only shown while printing or paused, and over 1264px wide. |
 | Host | `load`, `mem`, `temp`, `net`, `disk`, `cpuGauge`, `memGauge`, `diskFreeGauge`, `diskUsedGauge` | Hide under 960px wide. |
 | Clock | `clock`, `uptime` | Hide under 600px wide. `clock` displays time with uptime underneath; `uptime` displays uptime as its own block. |
 
@@ -149,7 +149,7 @@ All font sizes are configurable in pixels.
 
 | Setting | Default | Description |
 |---|---:|---|
-| `TEXT_FONT_SIZE` | 12 | Text blocks: layer, ETA, left, total, load, memory, temperature, network, disk, uptime, and print percentage. |
+| `TEXT_FONT_SIZE` | 12 | Text blocks: layer, ETA, left, total, filament weight, load, memory, temperature, network, disk, uptime, and print percentage. |
 | `ESTOP_FONT_SIZE` | 0 | Emergency Stop button label. |
 | `UPLOAD_FONT_SIZE` | 0 | Upload & Print button label. |
 | `GAUGE_LABEL_FONT_SIZE` | 9 | Small label underneath each gauge (CPU, MEM, FREE, USED, PRINT). |
