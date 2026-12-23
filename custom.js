@@ -882,53 +882,40 @@
   // =====================================================================
   //  SIDEBAR
   // =====================================================================
-  // Close the sidebar once per page load (the menu button still opens it).
-  // Enforces closed across Moonraker's initial GUI DB hydration window (~1.5s)
-  // so async settings loads don't pop the drawer back open.
-  let sidebarDone = false;
-  let sidebarCloseUntil = 0;
+  // Close the sidebar once per page load. State is at the top level
+  // (store.state.naviDrawer) and the mutation is "setNaviDrawer".
+  // Subscribe to that mutation so any reopen during hydration is closed,
+  // and tick every 100 ms as a backup until the drawer appears. Stops
+  // after 4 s so a manual open sticks.
 
-  function closeSidebarOnLoad() {
-    if (sidebarDone) return;
+  function startSidebarCloser() {
+    if (!CLOSE_SIDEBAR_ON_LOAD) return;
+    const deadline = Date.now() + 4000;
 
-    const now = Date.now();
-    if (sidebarCloseUntil && now > sidebarCloseUntil) {
-      sidebarDone = true;
-      return;
-    }
+    const getStore = () =>
+      document.querySelector("nav.v-navigation-drawer")?.__vue__?.$store;
 
-    const drawer = document.querySelector("nav.v-navigation-drawer");
-    if (!drawer) return;
+    const close = () => {
+      const store = getStore();
+      if (store?.state?.naviDrawer === true) store.commit("setNaviDrawer", false);
+    };
 
-    const vueInstance = drawer.__vue__;
-    if (!vueInstance) return;
-
-    // Locate `naviDrawer` on component, parent, or Vuex store
-    let holder = null;
-    if (vueInstance.naviDrawer !== undefined) holder = vueInstance;
-    else if (vueInstance.$parent && vueInstance.$parent.naviDrawer !== undefined) holder = vueInstance.$parent;
-    else if (vueInstance.$store?.state?.gui?.naviDrawer !== undefined) holder = "store";
-
-    if (!holder) return;
-
-    const isOpen =
-      holder === "store" ? vueInstance.$store.state.gui.naviDrawer : holder.naviDrawer;
-
-    if (isOpen === true) {
-      if (holder === "store") {
-        // Use Mainsail's Vuex mutation if present, otherwise set directly
-        if (vueInstance.$store._mutations?.["gui/setNaviDrawer"]) {
-          vueInstance.$store.commit("gui/setNaviDrawer", false);
-        } else {
-          vueInstance.$store.state.gui.naviDrawer = false;
-        }
-      } else {
-        holder.naviDrawer = false;
+    const tick = () => {
+      if (Date.now() > deadline) return;
+      const store = getStore();
+      if (store && !store.__cosmosSidebarHooked) {
+        store.__cosmosSidebarHooked = true;
+        store.subscribe((m) => {
+          if (Date.now() > deadline) return;
+          if (m.type === "setNaviDrawer" && m.payload === true) close();
+        });
       }
+      close();
+    };
 
-      // Keep enforcing for 1.5s after first close to survive Moonraker DB hydration
-      if (!sidebarCloseUntil) sidebarCloseUntil = now + 1500;
-    }
+    const interval = setInterval(tick, 100);
+    tick();
+    setTimeout(() => clearInterval(interval), 4100);
   }
 
   // =====================================================================
@@ -961,7 +948,6 @@
     if (WEBCAM_LIGHT_BUTTON) injectLightButtons();
     mountBlocks();
     renderBlocks(true);
-    if (CLOSE_SIDEBAR_ON_LOAD) closeSidebarOnLoad();
   }
 
   const observer = new MutationObserver(onPageChange);
@@ -972,4 +958,5 @@
     attributeFilter: ["data-booted"],
   });
   onPageChange();
+  startSidebarCloser();
 })();
